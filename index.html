@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>NAHKODA DI TENGAH BADAI - Game Keputusan Bijak</title>
+<meta name="claude:search" content="Game simulasi pengambilan keputusan berbahasa Indonesia. Pemain menjadi nahkoda kapal di tengah badai dan menghadapi enam dilema sulit dengan batas waktu, lalu mendapat akibat setiap pilihan dan profil watak kepemimpinan. Animasi ombak, hujan, petir, musik orkestra adaptif. Mirip game pilih jalan cerita atau simulasi kepemimpinan.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07121c">
+<style>
+:root{--panel:rgba(7,18,28,.9);--ink:#e6f1f2;--mute:#9db4bd;--brass:#d9a84a;--bad:#e5604d;--good:#6cc4a1;--line:#24465a;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#07121c;color:var(--ink);font:16px/1.6 system-ui,'Segoe UI',sans-serif;min-height:100vh}
+#sea{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+main{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:33vh 14px 36px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:10px}
+h1,h2{font-family:Georgia,serif;font-weight:700;line-height:1.25}
+h1{font-size:30px;margin-bottom:10px}
+h2{font-size:21px;margin-bottom:8px}
+p{color:var(--mute);font-size:15px}
+.q{color:var(--ink);font-size:16px}
+.hidden{display:none!important}
+.btn{display:block;width:100%;margin-top:16px;padding:15px;border:0;border-radius:12px;background:var(--brass);color:#2a1d05;font:700 16px system-ui,sans-serif;cursor:pointer}
+.btn:focus-visible,.opt:focus-visible,input:focus-visible,#snd:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+input{width:100%;margin-top:14px;padding:14px;border-radius:12px;border:1px solid var(--line);background:#0c2434;color:var(--ink);font-size:16px}
+.opt{display:block;width:100%;text-align:left;margin-top:10px;padding:14px;border-radius:12px;border:1px solid var(--line);border-left:4px solid var(--brass);background:#0c2434;color:var(--ink);font:15px/1.5 system-ui,sans-serif;cursor:pointer}
+.opt:active{background:#123349}
+.hud{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px 14px}
+.m{font-size:12px;color:var(--mute)}.m b{color:var(--ink);float:right}
+.bar{height:7px;background:#0c2434;border-radius:9px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:100%;background:var(--good);transition:width .6s,background .6s}
+.low i{background:var(--bad)}
+.tm{height:5px;background:#0c2434;border-radius:9px;overflow:hidden;margin:6px 0 14px}
+.tm i{display:block;height:100%;width:100%;background:var(--brass)}
+.no{font-size:13px;color:var(--brass)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{padding:4px 10px;border-radius:99px;font-size:13px;border:1px solid var(--line)}
+.up{color:var(--good);border-color:var(--good)}.dn{color:var(--bad);border-color:var(--bad)}
+.tr{margin-top:10px;font-size:14px}.tr .bar{height:9px}.tr .bar i{background:var(--brass)}
+.rec{font-size:14px;color:var(--mute);margin-top:6px}.rec b{color:var(--ink)}
+.box{border-left:3px solid var(--brass);background:#0c2434;padding:12px 14px;border-radius:0 12px 12px 0;margin-top:14px;font-size:15px}
+#snd{position:fixed;top:max(10px,env(safe-area-inset-top,0px));right:12px;z-index:5;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:18px;cursor:pointer}
+.by{text-align:center;font-size:11px;color:#5d7a88;margin-top:14px}
+</style>
+</head>
+<body>
+<canvas id="sea"></canvas>
+<button id="snd" aria-label="Nyalakan atau matikan musik">🔊</button>
+<main>
+<div class="panel hud hidden" id="hud">
+ <div class="m" id="mk">Kapal <b>100</b><div class="bar"><i></i></div></div>
+ <div class="m" id="mr">Kru <b>100</b><div class="bar"><i></i></div></div>
+ <div class="m" id="mm">Muatan <b>100</b><div class="bar"><i></i></div></div>
+</div>
+
+<section class="panel" id="s0">
+ <h1>Nahkoda di Tengah Badai</h1>
+ <p class="q">Kamu berdiri di anjungan. Langit hitam, ombak setinggi rumah, dan 20 awak menunggu perintahmu. Muatan bernilai besar harus sampai ke pelabuhan.</p>
+ <p style="margin-top:10px">Ada 6 keputusan sulit. Tidak ada jawaban yang sempurna, dan setiap pilihan punya harga. Kamu hanya punya 25 detik tiap keputusan.</p>
+ <input id="nama" type="text" placeholder="Nama nahkoda" maxlength="30" autocomplete="off">
+ <button class="btn" id="go">Naik ke anjungan</button>
+ <p style="margin-top:10px;font-size:13px">Pakai earphone agar musiknya terasa.</p>
+</section>
+
+<section class="panel hidden" id="s1">
+ <div class="no" id="no"></div>
+ <div class="tm"><i id="tf"></i></div>
+ <h2 id="jd"></h2>
+ <p class="q" id="qq"></p>
+ <div id="op"></div>
+</section>
+
+<section class="panel hidden" id="s2">
+ <h2>Akibat keputusanmu</h2>
+ <p class="q" id="rt"></p>
+ <div class="chips" id="ch"></div>
+ <button class="btn" id="nx">Lanjut</button>
+</section>
+
+<section class="panel hidden" id="s3">
+ <p id="end1" style="color:var(--brass)"></p>
+ <h1 id="arch" style="font-size:26px"></h1>
+ <p class="q" id="adesc"></p>
+ <div id="trs"></div>
+ <div class="box" id="lesson"></div>
+ <h2 style="margin-top:18px;font-size:18px">Jejak keputusanmu</h2>
+ <div id="rec"></div>
+ <button class="btn" onclick="location.reload()">Berlayar lagi</button>
+</section>
+<p class="by">Game Cermin Diri · Pak Zulfan · TC Medan x Indomaret</p>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+let nama="",i=0,M={k:100,r:100,m:100},TR={b:0,h:0,e:0,s:0},log=[],tmr,tension=0,mood='storm';
+const S=[
+{n:"Peringatan badai",k:1,q:"Radio cuaca memperingatkan badai besar di jalur utama. Muatan harus tiba sebelum fajar. Ada jalur pintas lewat tengah badai yang menghemat 6 jam, atau jalur memutar lewat teluk yang aman tapi lambat.",o:[
+ {t:"Ambil jalur pintas, kejar waktu",e:[-20,-10,5],tr:{b:2},r:"Ombak menghantam lambung berkali-kali. Waktu terkejar, tapi kapal menerima kerusakan dan kru mulai gelisah."},
+ {t:"Ambil jalur memutar yang aman",e:[0,5,-15],tr:{h:2},r:"Pelayaran jadi lebih lama dan klien kecewa soal waktu. Tapi kapal utuh dan kru merasa nyawa mereka dihargai."},
+ {t:"Kumpulkan para perwira, bahas dua jalur, lalu putuskan",e:[-5,10,-5],tr:{s:2,e:1},r:"Sepuluh menit terpakai. Perwira navigasi menemukan celah di sisi tenang badai. Tidak sempurna, tapi masuk akal dan semua merasa dilibatkan."}]},
+{n:"Muatan bergeser",k:2,q:"Hantaman ombak membuat peti kemas bergeser. Kapal miring 15 derajat dan makin sulit dikendalikan. Setiap menit kemiringan bisa bertambah.",o:[
+ {t:"Buang sebagian muatan ke laut demi stabilitas",e:[15,0,-30],tr:{h:1,s:1},r:"Kapal kembali seimbang. Kerugian besar, tapi kamu tahu muatan bisa diganti, kapal dan nyawa tidak."},
+ {t:"Perintahkan kru mengikat ulang di geladak sekarang juga",e:[-5,-20,0],tr:{b:2},r:"Muatan terselamatkan, namun seorang kru terluka disapu ombak. Keberanian tanpa perhitungan selalu ada harganya."},
+ {t:"Ubah haluan agar ombak tidak menghantam samping, baru ikat ulang",e:[5,-5,-5],tr:{s:2,h:1},r:"Kapal lebih stabil. Kamu kehilangan waktu, tapi pengikatan berjalan aman dan muatan nyaris utuh."}]},
+{n:"Awak yang panik",k:2,q:"Seorang kru muda berteriak ingin turun dengan sekoci. Wajahnya pucat. Dua kru lain mulai ikut gelisah dan menatapmu.",o:[
+ {t:"Bentak dan ancam sanksi di depan semua orang",e:[0,-15,0],tr:{b:1},r:"Dia diam, tapi ketakutan. Kru lain jadi patuh karena takut, bukan karena percaya padamu."},
+ {t:"Dekati, pegang bahunya, beri tugas sederhana di dekatmu",e:[0,15,0],tr:{e:2,s:1},r:"Paniknya reda karena dia merasa berguna. Kru melihat pemimpin mereka tetap tenang dan peduli."},
+ {t:"Serahkan ke kepala kru senior, kamu fokus ke kemudi",e:[5,5,0],tr:{s:2,h:1},r:"Pembagian tugas berjalan. Kamu tetap menjaga kapal dan senior menenangkan anak buah, meski si junior merasa kurang diperhatikan."}]},
+{n:"Perahu yang meminta tolong",k:3,q:"Lampu darurat berkedip di kejauhan. Perahu nelayan kecil dengan tiga orang terombang-ambing. Memutar kapal sebesar ini di ombak setinggi itu sangat berbahaya.",o:[
+ {t:"Putar kapal dan tolong mereka sekarang",e:[-20,-5,-5],tr:{e:2,b:2},r:"Tiga nyawa selamat. Kapalmu rusak dan kru kelelahan, tapi malam ini akan mereka kenang dengan bangga seumur hidup."},
+ {t:"Siarkan koordinat ke SAR lewat radio, tetap di jalur",e:[0,-5,0],tr:{s:2,h:1},r:"Tim SAR terdekat bergerak, tapi butuh dua jam. Kamu bertindak dalam batas yang aman bagi kruamu, meski hatimu berat."},
+ {t:"Lanjut. Keselamatan kapalku dan awakku yang utama",e:[5,-20,0],tr:{h:1},r:"Kapal aman, tapi kru yang melihat perahu itu menghilang menjadi diam dan murung. Kepercayaan mereka padamu retak."}]},
+{n:"Mesin terlalu panas",k:3,q:"Alarm mesin utama menyala. Suhu naik cepat. Ombak makin tinggi dan kapal butuh tenaga untuk menghadap gelombang.",o:[
+ {t:"Matikan mesin agar tidak rusak parah, biarkan kapal hanyut sebentar",e:[-10,-5,0],tr:{h:2},r:"Mesin selamat, tapi 20 menit kapal diombang-ambing tanpa kendali. Semua menahan napas sebelum mesin menyala lagi."},
+ {t:"Paksa mesin tetap jalan sampai badai lewat",e:[-25,0,0],tr:{b:2},r:"Kapal tetap menghadap ombak, tapi mesin rusak berat dan butuh perbaikan besar. Kamu membeli waktu dengan harga mahal."},
+ {t:"Kurangi putaran setengahnya dan minta kepala kamar mesin mencari penyebab",e:[-5,5,0],tr:{s:2,e:1},r:"Kompromi cerdas. Kapal tetap punya daya dorong, dan masalahnya ternyata saluran pendingin tersumbat, diperbaiki sambil berlayar."}]},
+{n:"Mata badai",k:2,q:"Tiba-tiba laut tenang. Pelabuhan terlihat jauh. Pemilik kapal menelepon dan mendesakmu masuk sekarang. Perwira memperkirakan badai sisi kedua datang 40 menit lagi. Kru sudah sangat lelah.",o:[
+ {t:"Tancap ke pelabuhan sekarang, kru tetap berjaga",e:[-10,-15,10],tr:{b:2,s:1},r:"Kamu tiba di mulut pelabuhan tepat saat sisi kedua menghantam. Selamat, tapi kru nyaris pingsan karena kelelahan."},
+ {t:"Berlabuh di perairan terlindung, kru istirahat bergantian, tunggu fajar",e:[5,20,-10],tr:{h:2,e:2},r:"Pemilik kapal marah karena penundaan. Tapi kru segar dan kapal aman saat badai kedua datang."},
+ {t:"Pakai jeda untuk memperkuat kapal, lalu masuk pelabuhan dengan dua giliran kru",e:[15,5,0],tr:{s:3},r:"Kamu memanfaatkan ketenangan untuk bersiap. Rencana matang membuatmu masuk pelabuhan dengan tenang."}]}
+];
+
+/* ===== Audio adaptif ===== */
+let ac,mst,wf,wg,nb,playing=false,nextT=0,tm,bi=0;
+const hz=m=>440*Math.pow(2,(m-69)/12);
+const CH={storm:[[50,53,57],[46,50,53],[43,46,50],[45,49,52]],win:[[50,54,57],[55,59,62],[57,61,64],[50,54,57]]};
+function tone(f,t,d,ty,v,a,lp){const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d);let n=o;if(lp){const b=ac.createBiquadFilter();b.type='lowpass';b.frequency.value=lp;o.connect(b);n=b}n.connect(g);g.connect(mst);o.start(t);o.stop(t+d+.1)}
+function kick(t,v){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(38,t+.18);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.3);o.connect(g);g.connect(mst);o.start(t);o.stop(t+.35)}
+function bar(t,n){const win=mood==='win',lose=mood==='lose',k=(win||lose)?0:tension;
+ const bt=60/(lose?46:win?64:48+k*16),c=CH[win?'win':'storm'][n%4];
+ c.forEach(m=>tone(hz(m),t,bt*4.2,'sawtooth',.022,bt*1.5,500+k*250));
+ tone(hz(c[0]-12),t,bt*4,'sine',.14,.05);
+ if(!win&&!lose){
+  if(k>=1)for(let b=0;b<4;b++)kick(t+b*bt,.2+k*.05);
+  if(k>=2)for(let b=0;b<4;b++)kick(t+b*bt+bt/2,.08);
+  if(k>=3)for(let b=0;b<8;b++)tone(hz(c[b%3]+24),t+b*bt/2,bt*.4,'sawtooth',.03,.01,1800);
+  tone(hz(c[2]+12),t,bt*2,'sawtooth',.045,.15,900);tone(hz(c[1]+12),t+bt*2,bt*2,'sawtooth',.045,.15,900)
+ }else if(win){for(let j=0;j<8;j++)tone(hz(c[j%3]+12),t+j*bt/2,bt*1.2,'triangle',.07,.02)}
+ else{tone(hz(c[2]+12),t+bt,bt*3,'sine',.09,.3)}
+ return bt*4}
+function sched(){if(!playing)return;while(nextT<ac.currentTime+2.5){nextT+=bar(nextT,bi++)}tm=setTimeout(sched,700)}
+function initAudio(){ac=new (window.AudioContext||window.webkitAudioContext)();mst=ac.createGain();mst.gain.value=.85;mst.connect(ac.destination);
+ const L=ac.sampleRate*2;nb=ac.createBuffer(1,L,ac.sampleRate);const d=nb.getChannelData(0);for(let j=0;j<L;j++)d[j]=Math.random()*2-1;
+ const s=ac.createBufferSource();s.buffer=nb;s.loop=true;wf=ac.createBiquadFilter();wf.type='lowpass';wf.frequency.value=400;wg=ac.createGain();wg.gain.value=.05;s.connect(wf);wf.connect(wg);wg.connect(mst);s.start()}
+function setTension(){tgtAmp=mood==='win'?7:8+tension*15;if(!ac)return;wg.gain.setTargetAtTime(.04+.05*tension,ac.currentTime,.8);wf.frequency.setTargetAtTime(350+250*tension,ac.currentTime,.8)}
+function thunder(){if(!RM)flash=.8;if(!ac||!playing)return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nb;f.type='lowpass';f.frequency.value=170;g.gain.setValueAtTime(.7,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+2.4);s.connect(f);f.connect(g);g.connect(mst);s.start()}
+function music(on){if(on){if(!ac)initAudio();ac.resume();playing=true;nextT=ac.currentTime+.2;sched();$('snd').textContent='🔊'}else{playing=false;clearTimeout(tm);if(ac)ac.suspend();$('snd').textContent='🔇'}}
+$('snd').onclick=()=>music(!playing);
+
+/* ===== Laut ===== */
+const cv=$('sea'),x=cv.getContext('2d'),RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let W,H,T=0,amp=8,tgtAmp=8,flash=0;
+function rs(){W=cv.width=innerWidth;H=cv.height=innerHeight}addEventListener('resize',rs);rs();
+const wy=(px,t,l)=>Math.sin(px/(90+l*40)+t*(1+l*.3))*amp*(1-l*.2)+Math.sin(px/37+t*1.7+l)*amp*.3;
+const SKY=['#1a3a55','#12263a','#0a141d','#05080d'];
+function draw(){T+=RM?.004:.02;amp+=(tgtAmp-amp)*.02;
+ const g=x.createLinearGradient(0,0,0,H*.4);g.addColorStop(0,mood==='win'?'#27506b':SKY[tension]);g.addColorStop(1,'#1d3d52');x.fillStyle=g;x.fillRect(0,0,W,H);
+ const cols=['#17435c','#0f3248','#0a2336'],by=H*.25;
+ for(let l=0;l<3;l++){
+  if(l===1){const cx=W/2,yy=by+14+wy(cx,T+1,1),tl=Math.atan((wy(cx+25,T+1,1)-wy(cx-25,T+1,1))/50),sc=Math.min(1,W/460)*1.1;
+   x.save();x.translate(cx,yy-4);x.rotate(tl);x.scale(sc,sc);
+   x.fillStyle='#e6f1f2';x.globalAlpha=.9;x.beginPath();x.moveTo(0,-70);x.lineTo(34,-12);x.lineTo(0,-12);x.fill();x.beginPath();x.moveTo(-3,-60);x.lineTo(-30,-12);x.lineTo(-3,-12);x.fill();x.globalAlpha=1;
+   x.fillStyle='#3a2a1c';x.fillRect(-2,-74,4,64);
+   x.fillStyle='#2a1c12';x.beginPath();x.moveTo(-55,-12);x.lineTo(58,-12);x.lineTo(40,14);x.lineTo(-42,14);x.fill();
+   x.fillStyle='#d9a84a';x.fillRect(-55,-12,113,3);x.fillStyle='#ffd37a';x.fillRect(-14,-24,10,8);x.fillRect(2,-24,10,8);x.restore()}
+  x.fillStyle=cols[l];x.beginPath();x.moveTo(0,H);for(let px=0;px<=W;px+=8)x.lineTo(px,by+l*14+wy(px,T+l,l));x.lineTo(W,H);x.fill()}
+ if(tension>=1&&mood==='storm'){x.strokeStyle='rgba(200,220,235,.35)';x.beginPath();const n=40*tension;for(let j=0;j<n;j++){const px=(j*127.3+T*60)%W,py=(j*53.7+T*(RM?60:500)*(1+j%3*.2))%(H*.4);x.moveTo(px,py);x.lineTo(px-4,py+14)}x.stroke()}
+ if(flash>.02){x.fillStyle='rgba(255,255,255,'+flash+')';x.fillRect(0,0,W,H);flash*=.9}
+ requestAnimationFrame(draw)}
+draw();
+
+/* ===== Alur game ===== */
+function show(n){document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));$('s'+n).classList.remove('hidden');$('hud').classList.toggle('hidden',n!==1&&n!==2);window.scrollTo(0,0)}
+const clamp=v=>Math.max(0,Math.min(100,v));
+function meters(){[['mk','k','Kapal'],['mr','r','Kru'],['mm','m','Muatan']].forEach(a=>{const e=$(a[0]);e.firstChild.nodeValue=a[2]+' ';e.querySelector('b').textContent=M[a[1]];e.querySelector('i').style.width=M[a[1]]+'%';e.classList.toggle('low',M[a[1]]<35)})}
+$('go').onclick=()=>{nama=$('nama').value.trim()||"Kapten";music(true);scene()};
+function scene(){const s=S[i];tension=s.k;setTension();show(1);meters();
+ $('no').textContent=`Keputusan ${i+1} dari ${S.length}`;$('jd').textContent=s.n;$('qq').textContent=s.q;
+ $('op').innerHTML=s.o.map((o,j)=>`<button class="opt" data-j="${j}">${o.t}</button>`).join('');
+ const t0=Date.now();clearInterval(tmr);$('tf').style.width='100%';
+ tmr=setInterval(()=>{const p=1-(Date.now()-t0)/25000;$('tf').style.width=Math.max(0,p*100)+'%';if(p<=0)choose(-1)},100)}
+$('op').onclick=e=>{const b=e.target.closest('.opt');if(b)choose(+b.dataset.j)};
+function choose(n){clearInterval(tmr);const s=S[i];
+ const o=n<0?{t:"Ragu terlalu lama",e:[-12,-12,-12],tr:{},r:"Kamu terlalu lama berpikir. Saat nahkoda diam, ombak yang mengambil keputusan, dan tidak ada yang kamu pilih."}:s.o[n];
+ const d=o.e;M.k=clamp(M.k+d[0]);M.r=clamp(M.r+d[1]);M.m=clamp(M.m+d[2]);for(const k in o.tr)TR[k]+=o.tr[k];
+ log.push([s.n,o.t]);if(s.k>=2||n<0)thunder();
+ $('rt').textContent=o.r;
+ $('ch').innerHTML=[['Kapal',d[0]],['Kru',d[1]],['Muatan',d[2]]].filter(c=>c[1]).map(c=>`<span class="chip ${c[1]>0?'up':'dn'}">${c[0]} ${c[1]>0?'+':''}${c[1]}</span>`).join('')||'<span class="chip">Tidak ada perubahan</span>';
+ $('nx').textContent=(i>=S.length-1||M.k<=0||M.r<=0)?'Lihat watak nahkodamu':'Lanjut ke ombak berikutnya';
+ meters();show(2)}
+$('nx').onclick=()=>{i++;if(i>=S.length||M.k<=0||M.r<=0)final();else scene()};
+
+const AR={
+ b:["Nahkoda Pemberani","Kamu bergerak cepat dan tidak ragu saat orang lain membeku. Kekuatanmu adalah keberanian mengambil risiko. Waspada: keberanian tanpa perhitungan sering dibayar mahal oleh orang-orang di bawah komandomu."],
+ h:["Nahkoda Penjaga","Keselamatan selalu jadi prioritas pertamamu. Tim merasa aman bersamamu. Waspada: terlalu berhati-hati bisa membuatmu kehilangan peluang dan waktu yang tidak akan kembali."],
+ e:["Nahkoda Berhati","Kamu memimpin dengan telinga dan hati. Kru setia karena merasa dilihat sebagai manusia. Waspada: kepedulian perlu ditemani ketegasan agar kapal tetap sampai tujuan."],
+ s:["Nahkoda Perencana","Kamu tenang, menimbang, dan membagi tugas dengan cerdas. Keputusanmu jarang gegabah. Waspada: jangan sampai analisis terlalu lama sementara ombak tidak menunggu."],
+ z:["Nahkoda Bijak Seimbang","Kamu bisa berani saat perlu, hati-hati saat harus, peduli pada kru, dan tetap punya rencana. Inilah pemimpin yang dicari setiap tim. Pertahankan keseimbangan ini."]};
+function final(){clearInterval(tmr);const avg=Math.round((M.k+M.r+M.m)/3),sunk=M.k<=0||M.r<=0;
+ mood=(avg>=45&&!sunk)?'win':'lose';tension=0;setTension();
+ const v=Object.values(TR),mx=Math.max(...v),mn=Math.min(...v);let key=Object.keys(TR).find(k=>TR[k]===mx);if(mx-mn<=3&&mx>0)key='z';
+ $('end1').textContent=sunk?`Kapal karam. Skor akhir ${avg}`:avg>=70?`Berlabuh dengan selamat. Skor akhir ${avg}`:avg>=45?`Berlabuh dengan luka. Skor akhir ${avg}`:`Nyaris karam. Skor akhir ${avg}`;
+ $('arch').textContent=nama+", "+AR[key][0];$('adesc').textContent=AR[key][1];
+ const nm={b:'Keberanian',h:'Kehati-hatian',e:'Empati',s:'Strategi'};
+ $('trs').innerHTML=Object.keys(nm).map(k=>`<div class="tr">${nm[k]}<div class="bar"><i style="width:${Math.min(100,TR[k]/8*100)}%"></i></div></div>`).join('');
+ $('lesson').innerHTML="Keputusan terbaik jarang yang tercepat atau teraman. Keputusan terbaik adalah yang mempertimbangkan semua orang yang bergantung padamu. Pemimpin yang tenang menular ke tim, begitu juga yang panik. Dan ragu terlalu lama adalah keputusan juga, biasanya yang paling mahal.";
+ $('rec').innerHTML=log.map((l,j)=>`<div class="rec">${j+1}. ${l[0]}: <b>${l[1]}</b></div>`).join('');
+ show(3)}
+</script>
+</body>
+</html>
